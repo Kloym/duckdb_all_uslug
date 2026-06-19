@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Архиватор Реестров</title>
+    <style>
+        :root {
+            --bg-color: #121212;
+            --card-bg: rgba(40, 40, 40, 0.6);
+            --text-main: #FFFFFF;
+            --text-muted: #A0A0A0;
+            --accent: #0A84FF;
+            --accent-hover: #0070DF;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+            height: 100vh;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .header p {
+            color: var(--text-muted);
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        .card {
+            background: var(--card-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 12px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            padding: 12px 16px;
+            color: white;
+            font-size: 14px;
+            outline: none;
+            transition: border 0.3s ease;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--accent);
+        }
+
+        button {
+            background: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s ease, transform 0.1s ease;
+        }
+
+        button:hover {
+            background: var(--accent-hover);
+        }
+
+        button:active {
+            transform: scale(0.97);
+        }
+
+        button.btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text-main);
+        }
+
+        button.btn-secondary:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .console-container {
+            flex: 1;
+            background: #000000;
+            border-radius: 12px;
+            padding: 16px;
+            overflow-y: auto;
+            font-family: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+            font-size: 13px;
+            color: #4AF626;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .log-entry {
+            margin-bottom: 6px;
+            line-height: 1.4;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>Сборка базы реестров</h1>
+        <p>Выберите корневую папку "Из Архива", содержащую папки по месяцам и страховым.</p>
+    </div>
+
+    <div class="card">
+        <div class="input-group">
+            <input type="text" id="folderPath" placeholder="Путь к папке архива..." readonly>
+            <button class="btn-secondary" onclick="chooseFolder()">Обзор</button>
+        </div>
+        <button onclick="startProcess()">Запустить слияние базы</button>
+    </div>
+
+    <div class="console-container" id="consoleOutput">
+        <div class="log-entry">Система готова. Ожидание выбора папки...</div>
+    </div>
+
+    <script>
+        async function chooseFolder() {
+            if (window.pywebview) {
+                const folder = await window.pywebview.api.select_folder();
+                if (folder) {
+                    document.getElementById('folderPath').value = folder;
+                    addLog(`Выбрана папка: ${folder}`);
+                }
+            } else {
+                addLog("API Python еще не загружено.");
+            }
+        }
+
+        function startProcess() {
+            const folderPath = document.getElementById('folderPath').value;
+            if (!folderPath) {
+                alert("Пожалуйста, сначала выберите папку.");
+                return;
+            }
+            if (window.pywebview) {
+                document.getElementById('consoleOutput').innerHTML = '';
+                window.pywebview.api.start_processing(folderPath);
+            }
+        }
+
+        function addLog(message) {
+            const consoleOutput = document.getElementById('consoleOutput');
+            const logEntry = document.createElement('div');
+            logEntry.className = 'log-entry';
+            logEntry.textContent = `> ${message}`;
+            consoleOutput.appendChild(logEntry);
+
+            consoleOutput.scrollTop = consoleOutput.scrollHeight;
+        }
+    </script>
+</body>
+</html>
